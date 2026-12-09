@@ -10,6 +10,8 @@ import { verifyTelebirr } from './verifyTelebirr';
 import { verifyDashen } from './verifyDashen';
 import { verifyAbyssinia } from './verifyAbyssinia';
 import { verifyCBEBirr } from './verifyCBEBirr';
+import { verifyAwash } from './verifyAwash';
+import { isAwashReference } from '../utils/awashReference';
 import logger from '../utils/logger';
 import { extractLegacyCbeUrlData, isNewCbeReference } from '../utils/cbeReference';
 
@@ -25,6 +27,7 @@ export type SmartVerifyProvider =
   | 'TELEBIRR'
   | 'DASHEN'
   | 'ABYSSINIA'
+  | 'AWASH'
   | 'MPESA'
   | 'IMAGE';
 
@@ -65,6 +68,23 @@ export async function runSmartVerify(input: SmartVerifyInput): Promise<SmartVeri
   const { suffix, phoneNumber } = input;
   const trimmedRef = input.reference.trim();
   const len = trimmedRef.length;
+
+  // Awash Bank: receipt link only (there is no lookup by transaction ID)
+  if (isAwashReference(trimmedRef)) {
+    if (suffix || phoneNumber) {
+      return {
+        success: false,
+        error: 'Awash verification expects only the receipt link. Exclude suffix and phoneNumber.',
+        httpStatus: 400,
+        provider: 'AWASH',
+      };
+    }
+    const result = await verifyAwash(trimmedRef);
+    const failure = toFailedProviderResult('AWASH', result);
+    if (failure) return failure;
+    return { success: true, data: result, httpStatus: 200, provider: 'AWASH' };
+  }
+
   const isNewCBE = isNewCbeReference(trimmedRef);
   const legacyCbeLink = extractLegacyCbeUrlData(trimmedRef);
 
