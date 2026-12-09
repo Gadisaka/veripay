@@ -24,7 +24,9 @@ async function handle(link: unknown, res: Response): Promise<void> {
             res.status(result.statusCode ?? 422).json({ success: false, error: result.error });
             return;
         }
-        res.json({ success: true, data: result });
+        // Keep the envelope single-level: { success, data: { ...fields } }.
+        const { success: _success, ...data } = result;
+        res.json({ success: true, data });
     } catch (error) {
         logger.error('❌ Error in Awash verification route:', error);
         res.status(500).json({ success: false, error: 'Internal server error during verification' });

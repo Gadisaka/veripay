@@ -1,6 +1,6 @@
 /**
  * Awash Bank receipt links look like
- *   https://awashpay.awashbank.com:8225/-2KL8VMJXM4-6ROIYW
+ *   https://awashpay.awashbank.com:8225/-AB12CD34EF-XY98ZW76
  *
  * Awash has no lookup by transaction ID, so the link is the only key. Bare
  * tokens are deliberately not accepted: they are indistinguishable from new

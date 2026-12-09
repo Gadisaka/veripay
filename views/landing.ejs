@@ -27,7 +27,7 @@
           <span class="eyebrow">Supported providers</span>
           <div class="marquee">
             <div class="marquee-track">
-              <% const providers = ['CBE', 'Telebirr', 'Bank of Abyssinia', 'Dashen', 'CBE Birr', 'M-Pesa']; %>
+              <% const providers = ['CBE', 'Telebirr', 'Bank of Abyssinia', 'Awash Bank', 'Dashen', 'CBE Birr', 'M-Pesa']; %>
               <% for (let pass = 0; pass < 2; pass++) { %>
                 <% providers.forEach(function (name) { %>
                   <span class="chip"><span class="dot"></span><%= name %></span>
@@ -143,7 +143,7 @@
         <h3 class="h3">Verify any reference</h3>
         <p class="muted small">
           Legacy CBE receipts, the new token-based CBE links, Telebirr receipt numbers, Dashen, Abyssinia,
-          CBE Birr and M-Pesa — all through one endpoint.
+          Awash (by receipt link), CBE Birr and M-Pesa — all through one endpoint.
         </p>
       </div>
 
@@ -209,6 +209,7 @@
         <span class="chip"><span class="dot"></span>CBE</span>
         <span class="chip"><span class="dot"></span>Telebirr</span>
         <span class="chip"><span class="dot"></span>Bank of Abyssinia</span>
+        <span class="chip"><span class="dot"></span>Awash Bank</span>
         <span class="chip"><span class="dot"></span>Dashen</span>
         <span class="chip"><span class="dot"></span>CBE Birr</span>
         <span class="chip"><span class="dot"></span>M-Pesa</span>

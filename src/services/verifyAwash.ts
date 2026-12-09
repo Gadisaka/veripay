@@ -50,7 +50,7 @@ function readRows(html: string): Map<string, string[]> {
 
 /**
  * Verify an Awash Bank transfer from its receipt link.
- * @param receiptLink e.g. "https://awashpay.awashbank.com:8225/-2KL8VMJXM4-6ROIYW"
+ * @param receiptLink e.g. "https://awashpay.awashbank.com:8225/-AB12CD34EF-XY98ZW76"
  */
 export async function verifyAwash(receiptLink: string): Promise<AwashVerifyResult> {
     const token = extractAwashToken(receiptLink);

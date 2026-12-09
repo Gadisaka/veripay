@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [4.1.0] - 2026-12-09
+
+### 🚀 Added
+
+- **Awash Bank**: verification from the receipt link (`https://awashpay.awashbank.com:8225/<token>`) at `POST` / `GET /verify-awash`. Awash has no lookup by transaction ID, so the link is required. The smart router (`POST /verify`) also recognises the link. Only the `awashpay.awashbank.com` host is ever fetched, with no redirects.
+
+---
+
 ## [4.0.1] - 2026-11-19
 
 ### ♻️ Changed

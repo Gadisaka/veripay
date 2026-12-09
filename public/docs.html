@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Payment Verification API — Integration Guide</title>
-<meta name="description" content="Integration guide for the Ethiopian payment verification API: CBE, Telebirr, Dashen, Bank of Abyssinia, CBE Birr and M-Pesa receipt verification.">
+<meta name="description" content="Integration guide for the Ethiopian payment verification API: CBE, Telebirr, Dashen, Bank of Abyssinia, Awash Bank, CBE Birr and M-Pesa receipt verification.">
 <style>
   :root {
     --bg: #08090b;
@@ -310,6 +310,7 @@
   <a href="#telebirr">Telebirr</a>
   <a href="#dashen">Dashen Bank</a>
   <a href="#abyssinia">Bank of Abyssinia</a>
+  <a href="#awash">Awash Bank</a>
   <a href="#cbebirr">CBE Birr</a>
   <a href="#mpesa">M-Pesa</a>
   <a href="#image">Receipt image</a>
@@ -326,7 +327,7 @@
 
   <div class="hero">
     <h2>Payment Verification API</h2>
-    <p class="lede">Verify Ethiopian and Kenyan payment receipts by reference number or receipt screenshot. Supports the Commercial Bank of Ethiopia, Telebirr, Dashen Bank, Bank of Abyssinia, CBE Birr and M-Pesa.</p>
+    <p class="lede">Verify Ethiopian and Kenyan payment receipts by reference number or receipt screenshot. Supports the Commercial Bank of Ethiopia, Telebirr, Dashen Bank, Bank of Abyssinia, Awash Bank, CBE Birr and M-Pesa.</p>
     <div class="base-url">https://veripay-1.app.aletcloud.com</div>
   </div>
 
@@ -443,6 +444,7 @@ if (response.ok &amp;&amp; result.success) {
         <label><input type="checkbox" name="bank" value="telebirr" checked> Telebirr</label>
         <label><input type="checkbox" name="bank" value="dashen" checked> Dashen</label>
         <label><input type="checkbox" name="bank" value="abyssinia" checked> Bank of Abyssinia</label>
+        <label><input type="checkbox" name="bank" value="awash" checked> Awash Bank</label>
         <label><input type="checkbox" name="bank" value="cbebirr" checked> CBE Birr</label>
         <label><input type="checkbox" name="bank" value="mpesa" checked> M-Pesa</label>
         <label><input type="checkbox" name="bank" value="image"> Receipt image</label>
@@ -450,6 +452,7 @@ if (response.ok &amp;&amp; result.success) {
       <p class="prompt-hint">
         M-Pesa is not covered by the smart router — the prompt includes <code class="inline">POST /verify-mpesa</code> when selected.
         CBE Birr uses the same API key and needs <code class="inline">phoneNumber</code> in <code class="inline">251XXXXXXXXX</code> form.
+        Awash Bank cannot be looked up by transaction ID — it needs the receipt link your customer received.
       </p>
 
       <div class="prompt-toolbar">
@@ -483,7 +486,7 @@ if (response.ok &amp;&amp; result.success) {
     <h2>Smart router</h2>
     <p>
       Detects the provider from the shape of the reference and any extra fields you send, then delegates. One endpoint
-      covers CBE, Telebirr, Dashen, Bank of Abyssinia and CBE Birr. M-Pesa is not routed here — use
+      covers CBE, Telebirr, Dashen, Bank of Abyssinia, Awash Bank and CBE Birr. M-Pesa is not routed here — use
       <a href="#mpesa">its own endpoint</a>.
     </p>
 
@@ -512,6 +515,7 @@ if (response.ok &amp;&amp; result.success) {
         <tr><td>CBE (legacy link)</td><td><code>apps.cbe.com.et</code> receipt URL</td><td>suffix read from the URL</td></tr>
         <tr><td>CBE (new)</td><td>receipt token, or <code>mbreciept.cbe.com.et</code> URL</td><td>none permitted</td></tr>
         <tr><td>Bank of Abyssinia</td><td>12 characters starting <code>FT</code></td><td><code>suffix</code>, 5 digits</td></tr>
+        <tr><td>Awash Bank</td><td><code>https://awashpay.awashbank.com:8225/&lt;token&gt;</code> receipt link</td><td>none permitted</td></tr>
         <tr><td>CBE Birr</td><td>10 alphanumeric characters</td><td><code>phoneNumber</code></td></tr>
         <tr><td>Telebirr</td><td>10 alphanumeric characters</td><td>none permitted</td></tr>
       </tbody>
@@ -523,6 +527,11 @@ if (response.ok &amp;&amp; result.success) {
         is what separates them. Sending a field a provider does not expect is rejected with
         <code class="inline">400</code> rather than silently ignored, which keeps mismatched payloads from being
         verified against the wrong bank.
+      </p>
+      <p>
+        Awash Bank is matched by its receipt link alone. Awash has no lookup by transaction ID, so a bare
+        transaction number or token is not enough — ask your customer for the link in their Awash SMS or the QR code
+        on the receipt.
       </p>
     </div>
 
@@ -721,6 +730,68 @@ if (response.ok &amp;&amp; result.success) {
     <details class="tryit">
       <summary>Try it</summary>
       <div class="tryit-body" data-try='{"method":"POST","path":"/verify-abyssinia","fields":[{"name":"reference","placeholder":"FT23062669JJ"},{"name":"suffix","placeholder":"90172"}]}'></div>
+    </details>
+  </section>
+
+  <section id="awash">
+    <h2>Awash Bank</h2>
+    <p>
+      Awash can only be verified from its <strong>receipt link</strong>, not from a transaction ID. Customers get the
+      link in the confirmation SMS (<code class="inline">https://awashpay.awashbank.com:8225/…</code>) and as the QR
+      code on the downloaded receipt. Only that host is ever contacted; links to any other address, and bare tokens,
+      are rejected with <code class="inline">400</code>.
+    </p>
+
+    <div class="endpoint-head">
+      <span class="pill post">POST</span>
+      <span class="path">/verify-awash</span>
+      <span class="pill auth">x-veripay-key</span>
+    </div>
+    <p>
+      <code class="inline">GET /verify-awash?link=…</code> works too. The smart router also accepts the link as
+      <code class="inline">reference</code>.
+    </p>
+
+    <h4>Body</h4>
+    <table>
+      <thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><code>link</code> <span class="req">required</span></td><td>string</td><td>The full receipt link, for example <code>https://awashpay.awashbank.com:8225/-AB12CD34EF-XY98ZW76</code></td></tr>
+      </tbody>
+    </table>
+
+    <h4>Response</h4>
+    <pre>{
+  "success": true,
+  "data": {
+    "payer": "Abebe Bekele",
+    "payerAccount": "01234******5678/BANK",
+    "receiver": "Kebede Alemu",
+    "receiverAccount": "09876******4321",
+    "amount": 1500,
+    "date": "2026-12-07T09:14:00.000Z",
+    "reference": "261207000000001",
+    "reason": "Payment for services",
+    "transactionType": "Send To Bank",
+    "charge": 0,
+    "vat": 0
+  }
+}</pre>
+    <div class="callout">
+      <p>
+        Account numbers are masked exactly as Awash prints them, so match on <code class="inline">receiver</code>
+        and <code class="inline">amount</code> rather than on the account number. Times are Ethiopian local time
+        (UTC+3) converted to UTC. <code class="inline">reference</code> is the Awash transaction ID.
+      </p>
+    </div>
+    <p>
+      A link that does not belong to a receipt returns <code class="inline">404</code>. If Awash cannot be reached, or
+      its receipt page cannot be read, the response is <code class="inline">502</code>.
+    </p>
+
+    <details class="tryit">
+      <summary>Try it</summary>
+      <div class="tryit-body" data-try='{"method":"POST","path":"/verify-awash","fields":[{"name":"link","placeholder":"https://awashpay.awashbank.com:8225/-AB12CD34EF-XY98ZW76"}]}'></div>
     </details>
   </section>
 
@@ -932,6 +1003,7 @@ const result = await response.json();</pre>
         <tr><td><code>/verify-cbebirr</code></td><td>flat, no <code>success</code> on success</td><td><code>result.amount</code></td></tr>
         <tr><td><code>/verify-telebirr</code></td><td>wrapped</td><td><code>result.data.settledAmount</code></td></tr>
         <tr><td><code>/verify-abyssinia</code></td><td>wrapped twice</td><td><code>result.data.amount</code></td></tr>
+        <tr><td><code>/verify-awash</code></td><td>wrapped</td><td><code>result.data.amount</code></td></tr>
         <tr><td><code>/verify</code></td><td>matches whichever provider answered</td><td>varies</td></tr>
         <tr><td><code>/verify-image</code></td><td><code>verified</code> / <code>type</code> / <code>details</code></td><td><code>result.details</code></td></tr>
       </tbody>
@@ -1451,6 +1523,37 @@ app.post('/orders/:id/confirm-payment', async (req, res) => {
       },
       normalize: 'payer ← data.payer; receiver ← data.receiver; amount ← data.amount; date ← data.date; reference ← data.reference'
     },
+    awash: {
+      name: 'Awash Bank',
+      code: 'AWASH',
+      router: true,
+      path: '/verify-awash',
+      notes: [
+        'Awash has NO lookup by transaction ID. Verification needs the full receipt link from the customer (their Awash SMS or the QR code on the receipt).',
+        'The link must look like https://awashpay.awashbank.com:8225/<token>. Other hosts and bare tokens are rejected with 400.',
+        'Dedicated body is { "link": "..." }. For POST /verify send the link as reference and no extra fields.',
+        'Account numbers are masked by Awash — match on receiver name and amount, not account number.',
+        'Response is WRAPPED once: payment fields at data.amount, data.payer, etc.'
+      ],
+      request: { link: 'https://awashpay.awashbank.com:8225/-AB12CD34EF-XY98ZW76' },
+      response: {
+        success: true,
+        data: {
+          payer: 'Abebe Bekele',
+          payerAccount: '01234******5678/BANK',
+          receiver: 'Kebede Alemu',
+          receiverAccount: '09876******4321',
+          amount: 1500,
+          date: '2026-12-07T09:14:00.000Z',
+          reference: '261207000000001',
+          reason: 'Payment for services',
+          transactionType: 'Send To Bank',
+          charge: 0,
+          vat: 0
+        }
+      },
+      normalize: 'payer ← data.payer; receiver ← data.receiver; amount ← data.amount; date ← data.date; reference ← data.reference'
+    },
     cbebirr: {
       name: 'CBE Birr',
       code: 'CBE_BIRR',
@@ -1698,7 +1801,7 @@ app.post('/orders/:id/confirm-payment', async (req, res) => {
         '```json',
         j({
           reference: 'string (required)',
-          suffix: 'optional — 8 digits for legacy CBE, 5 digits for Bank of Abyssinia',
+          suffix: 'optional — 8 digits for legacy CBE, 5 digits for Bank of Abyssinia (never for Awash)',
           phoneNumber: 'optional — CBE Birr only, form 251XXXXXXXXX'
         }),
         '```',
@@ -1718,6 +1821,9 @@ app.post('/orders/:id/confirm-payment', async (req, res) => {
       }
       if (ids.indexOf('abyssinia') !== -1) {
         push('- Bank of Abyssinia: 12-char FT… + suffix length exactly 5.');
+      }
+      if (ids.indexOf('awash') !== -1) {
+        push('- Awash Bank: send the full https://awashpay.awashbank.com:8225/... receipt link as reference, no extra fields. A transaction ID alone cannot be verified.');
       }
       if (ids.indexOf('cbebirr') !== -1) {
         push('- CBE Birr: 10 alphanumeric reference + phoneNumber. Same API key header as the other providers.');
@@ -1791,6 +1897,7 @@ app.post('/orders/:id/confirm-payment', async (req, res) => {
       '- `amount` must be a number (strip commas and "Birr" from Telebirr/CBE Birr strings).',
       '- For Abyssinia, unwrap `data` (and ignore the inner nested `success` except as a signal).',
       '- For Telebirr, read fields from `data`.',
+      '- For Awash, read fields from `data` and match on receiver name and amount (account numbers are masked).',
       '- For Dashen, use `transactionAmount`.',
       '- For CBE Birr success responses without `success`, treat HTTP 200 + parseable amount as success.',
       '- `POST /verify` returns the provider’s native shape (not always a uniform envelope).',
