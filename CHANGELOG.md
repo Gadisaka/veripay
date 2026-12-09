@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [4.2.0] - 2026-12-09
+
+### 🚀 Added
+
+- **eBirr**: verification from the receipt link (`https://receipt.ebirr.com/<institution>/<token>`) at `POST` / `GET /verify-ebirr`. eBirr has no lookup by transfer ID, so the link is required. The smart router (`POST /verify`) also recognises the link. Only `receipt.ebirr.com` is ever fetched, with no redirects, and phone numbers are masked in the response. Separate from CBE Birr.
+
+---
+
 ## [4.1.0] - 2026-12-09
 
 ### 🚀 Added

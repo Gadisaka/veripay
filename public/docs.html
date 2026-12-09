@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Payment Verification API — Integration Guide</title>
-<meta name="description" content="Integration guide for the Ethiopian payment verification API: CBE, Telebirr, Dashen, Bank of Abyssinia, Awash Bank, CBE Birr and M-Pesa receipt verification.">
+<meta name="description" content="Integration guide for the Ethiopian payment verification API: CBE, Telebirr, Dashen, Bank of Abyssinia, Awash Bank, eBirr, CBE Birr and M-Pesa receipt verification.">
 <style>
   :root {
     --bg: #08090b;
@@ -311,6 +311,7 @@
   <a href="#dashen">Dashen Bank</a>
   <a href="#abyssinia">Bank of Abyssinia</a>
   <a href="#awash">Awash Bank</a>
+  <a href="#ebirr">eBirr</a>
   <a href="#cbebirr">CBE Birr</a>
   <a href="#mpesa">M-Pesa</a>
   <a href="#image">Receipt image</a>
@@ -327,7 +328,7 @@
 
   <div class="hero">
     <h2>Payment Verification API</h2>
-    <p class="lede">Verify Ethiopian and Kenyan payment receipts by reference number or receipt screenshot. Supports the Commercial Bank of Ethiopia, Telebirr, Dashen Bank, Bank of Abyssinia, Awash Bank, CBE Birr and M-Pesa.</p>
+    <p class="lede">Verify Ethiopian and Kenyan payment receipts by reference number or receipt screenshot. Supports the Commercial Bank of Ethiopia, Telebirr, Dashen Bank, Bank of Abyssinia, Awash Bank, eBirr, CBE Birr and M-Pesa.</p>
     <div class="base-url">https://veripay-1.app.aletcloud.com</div>
   </div>
 
@@ -445,6 +446,7 @@ if (response.ok &amp;&amp; result.success) {
         <label><input type="checkbox" name="bank" value="dashen" checked> Dashen</label>
         <label><input type="checkbox" name="bank" value="abyssinia" checked> Bank of Abyssinia</label>
         <label><input type="checkbox" name="bank" value="awash" checked> Awash Bank</label>
+        <label><input type="checkbox" name="bank" value="ebirr" checked> eBirr</label>
         <label><input type="checkbox" name="bank" value="cbebirr" checked> CBE Birr</label>
         <label><input type="checkbox" name="bank" value="mpesa" checked> M-Pesa</label>
         <label><input type="checkbox" name="bank" value="image"> Receipt image</label>
@@ -452,7 +454,7 @@ if (response.ok &amp;&amp; result.success) {
       <p class="prompt-hint">
         M-Pesa is not covered by the smart router — the prompt includes <code class="inline">POST /verify-mpesa</code> when selected.
         CBE Birr uses the same API key and needs <code class="inline">phoneNumber</code> in <code class="inline">251XXXXXXXXX</code> form.
-        Awash Bank cannot be looked up by transaction ID — it needs the receipt link your customer received.
+        Awash Bank and eBirr cannot be looked up by transaction ID — they need the receipt link your customer received.
       </p>
 
       <div class="prompt-toolbar">
@@ -486,7 +488,7 @@ if (response.ok &amp;&amp; result.success) {
     <h2>Smart router</h2>
     <p>
       Detects the provider from the shape of the reference and any extra fields you send, then delegates. One endpoint
-      covers CBE, Telebirr, Dashen, Bank of Abyssinia, Awash Bank and CBE Birr. M-Pesa is not routed here — use
+      covers CBE, Telebirr, Dashen, Bank of Abyssinia, Awash Bank, eBirr and CBE Birr. M-Pesa is not routed here — use
       <a href="#mpesa">its own endpoint</a>.
     </p>
 
@@ -516,6 +518,7 @@ if (response.ok &amp;&amp; result.success) {
         <tr><td>CBE (new)</td><td>receipt token, or <code>mbreciept.cbe.com.et</code> URL</td><td>none permitted</td></tr>
         <tr><td>Bank of Abyssinia</td><td>12 characters starting <code>FT</code></td><td><code>suffix</code>, 5 digits</td></tr>
         <tr><td>Awash Bank</td><td><code>https://awashpay.awashbank.com:8225/&lt;token&gt;</code> receipt link</td><td>none permitted</td></tr>
+        <tr><td>eBirr</td><td><code>https://receipt.ebirr.com/&lt;institution&gt;/&lt;token&gt;</code> receipt link</td><td>none permitted</td></tr>
         <tr><td>CBE Birr</td><td>10 alphanumeric characters</td><td><code>phoneNumber</code></td></tr>
         <tr><td>Telebirr</td><td>10 alphanumeric characters</td><td>none permitted</td></tr>
       </tbody>
@@ -529,8 +532,8 @@ if (response.ok &amp;&amp; result.success) {
         verified against the wrong bank.
       </p>
       <p>
-        Awash Bank is matched by its receipt link alone. Awash has no lookup by transaction ID, so a bare
-        transaction number or token is not enough — ask your customer for the link in their Awash SMS or the QR code
+        Awash Bank and eBirr are matched by their receipt links alone. Awash has no lookup by transaction ID, so a bare
+        transaction number or token is not enough (the same goes for eBirr) — ask your customer for the link in their Awash SMS or the QR code
         on the receipt.
       </p>
     </div>
@@ -795,6 +798,78 @@ if (response.ok &amp;&amp; result.success) {
     </details>
   </section>
 
+  <section id="ebirr">
+    <h2>eBirr</h2>
+    <p>
+      eBirr wallet receipts (for example from Kaafi Microfinance) can only be verified from the <strong>receipt
+      link</strong>, not from the transfer ID. Customers get the link in the confirmation SMS
+      (<code class="inline">https://receipt.ebirr.com/&lt;institution&gt;/&lt;token&gt;</code>). Only
+      <code class="inline">receipt.ebirr.com</code> is ever contacted; links to any other address, and bare tokens, are
+      rejected with <code class="inline">400</code>. This is separate from <a href="#cbebirr">CBE Birr</a>, which uses a
+      receipt number and phone.
+    </p>
+
+    <div class="endpoint-head">
+      <span class="pill post">POST</span>
+      <span class="path">/verify-ebirr</span>
+      <span class="pill auth">x-veripay-key</span>
+    </div>
+    <p>
+      <code class="inline">GET /verify-ebirr?link=…</code> works too. The smart router also accepts the link as
+      <code class="inline">reference</code>.
+    </p>
+
+    <h4>Body</h4>
+    <table>
+      <thead><tr><th>Field</th><th>Type</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><code>link</code> <span class="req">required</span></td><td>string</td><td>The full receipt link, for example <code>https://receipt.ebirr.com/kaafimf/AbCdEfGhIjKlMnOpQrStUv</code></td></tr>
+      </tbody>
+    </table>
+
+    <h4>Response</h4>
+    <pre>{
+  "success": true,
+  "data": {
+    "payer": "Abebe Bekele",
+    "payerAccount": "2519*****123",
+    "receiver": "Kebede Alemu",
+    "receiverAccount": "0911***678",
+    "amount": 750,
+    "date": "2026-08-06T09:14:00.000Z",
+    "reference": "802000000001",
+    "reason": "Transfer of ETB750 to Kebede Alemu(0911***678) via Cooperative Bank of Oromia",
+    "institution": "kaafimf",
+    "status": "Completed",
+    "totalPaid": 751.2,
+    "charge": 1,
+    "vat": 0.15,
+    "disasterManagementCharge": 0.05,
+    "paymentMode": "P2PFundsTransferNetwork",
+    "paymentChannel": "USSD Channel"
+  }
+}</pre>
+    <div class="callout">
+      <p>
+        <code class="inline">amount</code> is what the payer sent; <code class="inline">totalPaid</code> includes the
+        fees. Phone numbers are masked in the response. eBirr's structured receiver field is often a generic
+        "Wallet to Wallet" label, so <code class="inline">receiver</code> is read from the payment reason text when it
+        names the recipient. Times are Ethiopian local time converted to UTC.
+        <code class="inline">reference</code> is the eBirr transfer ID.
+      </p>
+    </div>
+    <p>
+      A link that does not belong to a receipt returns <code class="inline">404</code>. A receipt whose status is not
+      completed returns <code class="inline">422</code>. If eBirr cannot be reached, or its receipt page cannot be read,
+      the response is <code class="inline">502</code>.
+    </p>
+
+    <details class="tryit">
+      <summary>Try it</summary>
+      <div class="tryit-body" data-try='{"method":"POST","path":"/verify-ebirr","fields":[{"name":"link","placeholder":"https://receipt.ebirr.com/kaafimf/AbCdEfGhIjKlMnOpQrStUv"}]}'></div>
+    </details>
+  </section>
+
   <section id="cbebirr">
     <h2>CBE Birr</h2>
     <p>Same key as the other endpoints. Send the receipt number and the payer phone.</p>
@@ -1004,6 +1079,7 @@ const result = await response.json();</pre>
         <tr><td><code>/verify-telebirr</code></td><td>wrapped</td><td><code>result.data.settledAmount</code></td></tr>
         <tr><td><code>/verify-abyssinia</code></td><td>wrapped twice</td><td><code>result.data.amount</code></td></tr>
         <tr><td><code>/verify-awash</code></td><td>wrapped</td><td><code>result.data.amount</code></td></tr>
+        <tr><td><code>/verify-ebirr</code></td><td>wrapped</td><td><code>result.data.amount</code></td></tr>
         <tr><td><code>/verify</code></td><td>matches whichever provider answered</td><td>varies</td></tr>
         <tr><td><code>/verify-image</code></td><td><code>verified</code> / <code>type</code> / <code>details</code></td><td><code>result.details</code></td></tr>
       </tbody>
@@ -1554,6 +1630,43 @@ app.post('/orders/:id/confirm-payment', async (req, res) => {
       },
       normalize: 'payer ← data.payer; receiver ← data.receiver; amount ← data.amount; date ← data.date; reference ← data.reference'
     },
+    ebirr: {
+      name: 'eBirr',
+      code: 'EBIRR',
+      router: true,
+      path: '/verify-ebirr',
+      notes: [
+        'eBirr has NO lookup by transfer ID. Verification needs the full receipt link from the customer (from their eBirr SMS).',
+        'The link must look like https://receipt.ebirr.com/<institution>/<token>. Other hosts and bare tokens are rejected with 400.',
+        'Dedicated body is { "link": "..." }. For POST /verify send the link as reference and no extra fields.',
+        'This is NOT CBE Birr: CBE Birr uses a receipt number + phone, eBirr uses a link.',
+        'Phone numbers are masked. amount is what was sent; totalPaid includes fees. Reject non-200 and any status other than Completed (422).',
+        'Response is WRAPPED once: payment fields at data.amount, data.payer, etc.'
+      ],
+      request: { link: 'https://receipt.ebirr.com/kaafimf/AbCdEfGhIjKlMnOpQrStUv' },
+      response: {
+        success: true,
+        data: {
+          payer: 'Abebe Bekele',
+          payerAccount: '2519*****123',
+          receiver: 'Kebede Alemu',
+          receiverAccount: '0911***678',
+          amount: 750,
+          date: '2026-08-06T09:14:00.000Z',
+          reference: '802000000001',
+          reason: 'Transfer of ETB750 to Kebede Alemu(0911***678) via Cooperative Bank of Oromia',
+          institution: 'kaafimf',
+          status: 'Completed',
+          totalPaid: 751.2,
+          charge: 1,
+          vat: 0.15,
+          disasterManagementCharge: 0.05,
+          paymentMode: 'P2PFundsTransferNetwork',
+          paymentChannel: 'USSD Channel'
+        }
+      },
+      normalize: 'payer ← data.payer; receiver ← data.receiver; amount ← data.amount; date ← data.date; reference ← data.reference'
+    },
     cbebirr: {
       name: 'CBE Birr',
       code: 'CBE_BIRR',
@@ -1801,7 +1914,7 @@ app.post('/orders/:id/confirm-payment', async (req, res) => {
         '```json',
         j({
           reference: 'string (required)',
-          suffix: 'optional — 8 digits for legacy CBE, 5 digits for Bank of Abyssinia (never for Awash)',
+          suffix: 'optional — 8 digits for legacy CBE, 5 digits for Bank of Abyssinia (never for Awash or eBirr)',
           phoneNumber: 'optional — CBE Birr only, form 251XXXXXXXXX'
         }),
         '```',
@@ -1824,6 +1937,9 @@ app.post('/orders/:id/confirm-payment', async (req, res) => {
       }
       if (ids.indexOf('awash') !== -1) {
         push('- Awash Bank: send the full https://awashpay.awashbank.com:8225/... receipt link as reference, no extra fields. A transaction ID alone cannot be verified.');
+      }
+      if (ids.indexOf('ebirr') !== -1) {
+        push('- eBirr: send the full https://receipt.ebirr.com/<institution>/<token> receipt link as reference, no extra fields. A transfer ID alone cannot be verified. Not the same as CBE Birr.');
       }
       if (ids.indexOf('cbebirr') !== -1) {
         push('- CBE Birr: 10 alphanumeric reference + phoneNumber. Same API key header as the other providers.');
@@ -1898,6 +2014,7 @@ app.post('/orders/:id/confirm-payment', async (req, res) => {
       '- For Abyssinia, unwrap `data` (and ignore the inner nested `success` except as a signal).',
       '- For Telebirr, read fields from `data`.',
       '- For Awash, read fields from `data` and match on receiver name and amount (account numbers are masked).',
+      '- For eBirr, read fields from `data`; `amount` is what was sent and `totalPaid` includes fees. Phone numbers are masked.',
       '- For Dashen, use `transactionAmount`.',
       '- For CBE Birr success responses without `success`, treat HTTP 200 + parseable amount as success.',
       '- `POST /verify` returns the provider’s native shape (not always a uniform envelope).',

@@ -1,6 +1,6 @@
 # 📄 Payment Verification API
 
-This API provides verification services for payment transactions made through **Commercial Bank of Ethiopia (CBE)**, **Telebirr**, **Dashen Bank**, **Bank of Abyssinia**, **Awash Bank**, **CBE Birr**, and **M-Pesa** mobile payment platforms in Ethiopia.  
+This API provides verification services for payment transactions made through **Commercial Bank of Ethiopia (CBE)**, **Telebirr**, **Dashen Bank**, **Bank of Abyssinia**, **Awash Bank**, **eBirr**, **CBE Birr**, and **M-Pesa** mobile payment platforms in Ethiopia.  
 It allows applications to verify the authenticity and details of payment receipts by reference numbers or uploaded images.
 
 It ships with a web front end: a landing page with a public verification widget, a Google-authenticated
@@ -15,7 +15,7 @@ there are no plans, credits or billing.
 
 ### 🚀 Universal Verification (Smart Router)
 
-- **One endpoint to rule them all:** Verifies transactions from multiple providers (CBE, Telebirr, Dashen, Bank of Abyssinia, Awash Bank, CBE Birr) using a single, intelligent endpoint (`POST /verify`). _Note: M-Pesa is currently supported via its dedicated endpoint only._
+- **One endpoint to rule them all:** Verifies transactions from multiple providers (CBE, Telebirr, Dashen, Bank of Abyssinia, Awash Bank, eBirr, CBE Birr) using a single, intelligent endpoint (`POST /verify`). _Note: M-Pesa is currently supported via its dedicated endpoint only._
 - Automatically detects the provider based on the format of the provided `reference` number and accompanying JSON payload.
 - Strictly validates payloads and intelligently delegates to the correct backend service.
 
@@ -63,6 +63,13 @@ there are no plans, credits or billing.
 - Verifies Awash Bank transfers from the **receipt link** (`https://awashpay.awashbank.com:8225/<token>`) — Awash has no lookup by transaction ID, so the customer must supply the link from their SMS or the QR code on the receipt
 - Only the `awashpay.awashbank.com` host is ever contacted; other hosts and bare tokens are rejected
 - Extracts payer, receiver, amount, date, transaction ID, reason, charge and VAT (account numbers are masked by Awash)
+
+### 🟢 eBirr Payment Verification
+
+- Verifies eBirr wallet transfers (for example Kaafi Microfinance) from the **receipt link** (`https://receipt.ebirr.com/<institution>/<token>`) — eBirr has no lookup by transfer ID, so the customer must supply the link from their SMS
+- Only the `receipt.ebirr.com` host is ever contacted; other hosts and bare tokens are rejected
+- Extracts payer, receiver, amount, total paid, date, transfer ID, status, charge, VAT and payment details (phone numbers are masked in the response)
+- Not to be confused with **CBE Birr**, which uses a receipt number and phone
 
 ### 🔶 Bank of Abyssinia Payment Verification
 
@@ -257,6 +264,7 @@ Verify a payment from multiple providers using a single endpoint. The API automa
 - **CBE**: `reference` must be 12 chars starting with `FT`. Requires 8-digit `suffix`.
 - **Bank of Abyssinia**: `reference` must be 12 chars starting with `FT`. Requires 5-digit `suffix`.
 - **Awash Bank**: `reference` must be the full `https://awashpay.awashbank.com:8225/<token>` receipt link. No extra params.
+- **eBirr**: `reference` must be the full `https://receipt.ebirr.com/<institution>/<token>` receipt link. No extra params.
 - **CBE Birr**: `reference` must be 10 alphanumeric chars. Requires `phoneNumber` in `251XXXXXXXXX` form. Same API key as the other providers.
 - **Telebirr**: `reference` must be 10 alphanumeric chars. No extra params.
 
@@ -399,6 +407,52 @@ Verify an Awash Bank payment from its receipt link. `GET /verify-awash?link=...`
 
 ---
 
+### ✅ eBirr Verification
+
+#### `POST /verify-ebirr`
+
+Verify an eBirr payment from its receipt link. `GET /verify-ebirr?link=...` works too.
+
+**Requires API Key**
+
+**Request Body:**
+
+```json
+{
+  "link": "https://receipt.ebirr.com/INSTITUTION/RECEIPT_TOKEN"
+}
+```
+
+**Response:**
+
+```json
+{
+  "success": true,
+  "data": {
+    "payer": "Abebe Bekele",
+    "payerAccount": "2519*****123",
+    "receiver": "Kebede Alemu",
+    "receiverAccount": "0911***678",
+    "amount": 750,
+    "date": "2026-08-06T09:14:00.000Z",
+    "reference": "802000000001",
+    "reason": "Transfer of ETB750 to Kebede Alemu(0911***678) via Cooperative Bank of Oromia",
+    "institution": "kaafimf",
+    "status": "Completed",
+    "totalPaid": 751.2,
+    "charge": 1,
+    "vat": 0.15,
+    "disasterManagementCharge": 0.05,
+    "paymentMode": "P2PFundsTransferNetwork",
+    "paymentChannel": "USSD Channel"
+  }
+}
+```
+
+**Notes:** eBirr cannot be verified by transfer ID alone — the receipt link is required. `amount` is what was sent; `totalPaid` includes fees. `receiver` is read from the payment reason text because eBirr's own receiver field is often a generic "Wallet to Wallet" label. An unknown link returns `404`, a receipt that is not completed `422`, and an unreachable or unreadable page `502`.
+
+---
+
 ### ✅ M-Pesa Verification
 
 #### `POST /verify-mpesa`
@@ -515,6 +569,15 @@ curl -X POST https://veripay-1.app.aletcloud.com/verify-awash \
   -d '{ "link": "https://awashpay.awashbank.com:8225/RECEIPT_TOKEN" }'
 ```
 
+### eBirr
+
+```bash
+curl -X POST https://veripay-1.app.aletcloud.com/verify-ebirr \
+  -H "x-veripay-key: YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "link": "https://receipt.ebirr.com/INSTITUTION/RECEIPT_TOKEN" }'
+```
+
 ### CBE Birr
 
 ```bash
@@ -572,12 +635,13 @@ curl https://veripay-1.app.aletcloud.com/health
 
 | Method | Endpoint | Auth | Description |
 | --- | --- | --- | --- |
-| POST | `/verify` | API key | Smart router for CBE, Telebirr, Dashen, Bank of Abyssinia, Awash Bank, and CBE Birr |
+| POST | `/verify` | API key | Smart router for CBE, Telebirr, Dashen, Bank of Abyssinia, Awash Bank, eBirr, and CBE Birr |
 | POST | `/verify-cbe` | API key | CBE by reference and account suffix |
 | POST | `/verify-telebirr` | API key | Telebirr by reference |
 | POST | `/verify-dashen` | API key | Dashen by reference |
 | POST | `/verify-abyssinia` | API key | Bank of Abyssinia by reference and 5-digit suffix |
 | POST, GET | `/verify-awash` | API key | Awash Bank by receipt link |
+| POST, GET | `/verify-ebirr` | API key | eBirr by receipt link |
 | POST | `/verify-cbebirr` | API key | CBE Birr by receipt number and phone |
 | POST | `/verify-mpesa` | API key | M-Pesa by `reference` |
 | POST | `/verify-image` | Admin API key | Receipt screenshot OCR |
