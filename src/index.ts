@@ -30,6 +30,7 @@ import { requestLogger } from './middleware/requestLogger';
 import { apiKeyAuth, requireAdminApiKey } from './middleware/apiKeyAuth';
 import { loadUser } from './auth/session';
 import { connectDatabase, disconnectDatabase } from './utils/prisma';
+import { createVpsGate } from './middleware/vpsGate';
 
 const pkg = require('../package.json');
 
@@ -42,6 +43,10 @@ logger.info(`Node version: ${process.version}`);
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
 app.set('trust proxy', true);
+
+// Answers 503 for everything but /health while the VPS is down (when enforced).
+const vpsGate = createVpsGate();
+app.use(vpsGate.middleware);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -96,7 +101,13 @@ app.post('/verify-image', apiCors, apiKeyAuth, requireAdminApiKey, verifyImageHa
 app.use('/verify', apiCors, apiKeyAuth, universalRouter);
 
 app.get('/health', apiCors, (_req: Request, res: Response) => {
-    res.json({ status: 'ok', version: pkg.version, timestamp: new Date().toISOString() });
+    const vps = vpsGate.status();
+    res.json({
+        status: 'ok',
+        version: pkg.version,
+        timestamp: new Date().toISOString(),
+        ...(vps ? { vps, vpsGate: vpsGate.mode } : {})
+    });
 });
 
 // ── Fallbacks ────────────────────────────────────────────────────────────────
@@ -132,12 +143,15 @@ app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
 async function start(): Promise<void> {
     await connectDatabase();
 
+    vpsGate.start();
+
     const server = app.listen(PORT, '0.0.0.0', () => {
         logger.info(`Server running on port ${PORT}`);
     });
 
     const gracefulShutdown = async () => {
         logger.info('Shutting down server...');
+        vpsGate.stop();
         server.close(async () => {
             await disconnectDatabase();
             logger.info('HTTP server closed');

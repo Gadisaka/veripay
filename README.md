@@ -631,6 +631,23 @@ curl https://veripay-1.app.aletcloud.com/health
 
 ---
 
+## VPS gate
+
+Optional. Keeps the API available only while a VPS is running. The app connects to `VPS_GATE_HOST:VPS_GATE_PORT` (default port 22, so nothing needs installing on the VPS) every 5 seconds. After 2 failed checks it answers `503` to everything except `GET /health` until the VPS answers again.
+
+| Variable | Default | Notes |
+| --- | --- | --- |
+| `VPS_GATE_HOST` | unset | Address to check. Unset turns the gate off. |
+| `VPS_GATE_PORT` | `22` | Any TCP port that is open while the VPS is up. |
+| `VPS_GATE_MODE` | `report` | `report` only records the state; `enforce` blocks requests. Anything other than `enforce` is treated as `report`. |
+| `VPS_GATE_INTERVAL_MS` | `5000` | Time between checks. |
+| `VPS_GATE_TIMEOUT_MS` | `2000` | Per-check timeout. |
+| `VPS_GATE_FAILURES` | `2` | Consecutive failures before the VPS counts as down. |
+
+`GET /health` always answers `200` and shows `"vps": "up" | "down" | "unknown"` when the gate is on. In `enforce` mode the app is blocked until the first successful check, so confirm `/health` reports `"vps": "up"` in `report` mode before switching.
+
+---
+
 ## Endpoint summary
 
 | Method | Endpoint | Auth | Description |
