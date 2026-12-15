@@ -633,7 +633,7 @@ curl https://veripay-1.app.aletcloud.com/health
 
 ## VPS gate
 
-Optional. Keeps the API available only while a VPS is running. The app connects to `VPS_GATE_HOST:VPS_GATE_PORT` (default port 22, so nothing needs installing on the VPS) every 5 seconds. After 2 failed checks it answers `503` to everything except `GET /health` until the VPS answers again.
+Optional. Keeps the API available only while a VPS is running. The app connects to `VPS_GATE_HOST:VPS_GATE_PORT` (default port 22, so nothing needs installing on the VPS) every 5 seconds. After 2 failed checks it answers `503` with the plain text `Server error` to everything except `GET /health` until the VPS answers again.
 
 | Variable | Default | Notes |
 | --- | --- | --- |

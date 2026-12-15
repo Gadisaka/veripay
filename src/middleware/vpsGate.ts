@@ -132,7 +132,8 @@ export function createVpsGate(config: VpsGateConfig = readVpsGateConfig()): VpsG
 
     res.setHeader('Retry-After', '10');
     res.setHeader('Cache-Control', 'no-store');
-    res.status(503).json({ success: false, error: 'Service temporarily unavailable.' });
+    // Deliberately generic: callers see an ordinary server error, not the reason.
+    res.status(503).type('text/plain').send('Server error');
   };
 
   return {
